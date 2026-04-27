@@ -1,0 +1,125 @@
+import mysql.connector
+
+# ------------------ CONEXÃO ------------------ #
+def conectar():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="1234",
+        database="game_vault"
+    )
+
+# ------------------ ADICIONAR ------------------ #
+def adicionar_jogo():
+    print("\n--- 🎮 ADICIONAR NOVO JOGO ---")
+    titulo = input("Nome do Jogo: ")
+    plataforma = input("Plataforma (PC, PS5, Switch): ")
+    genero = input("Gênero: ")
+    status = input("Status (Jogando/Concluído/Backlog): ")
+
+    try:
+        nota = float(input("Sua Nota (0-10): "))
+        if nota < 0 or nota > 10:
+            print("⚠️ Nota deve ser entre 0 e 10!")
+            return
+    except:
+        print("❌ Digite um número válido!")
+        return
+
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+
+        sql = """
+        INSERT INTO colecao (titulo, plataforma, genero, status, nota)
+        VALUES (%s, %s, %s, %s, %s)
+        """
+
+        cursor.execute(sql, (titulo, plataforma, genero, status, nota))
+        conn.commit()
+
+        print(f"\n✅ '{titulo}' foi guardado no seu Vault!")
+
+    except Exception as e:
+        print(f"❌ Erro ao salvar: {e}")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+# ------------------ LISTAR ------------------ #
+def listar_jogos():
+    print("\n--- 📜 MINHA COLEÇÃO ---")
+
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT titulo, plataforma, status, nota FROM colecao")
+        jogos = cursor.fetchall()
+
+        if len(jogos) == 0:
+            print("📭 Nenhum jogo na sua coleção ainda.")
+            return
+
+        for i, j in enumerate(jogos, start=1):
+            print(f"{i}. 🎮 {j[0]} | {j[1]} | Status: {j[2]} | Nota: {j[3]}")
+
+    except Exception as e:
+        print(f"❌ Erro ao buscar dados: {e}")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+# ------------------ REMOVER ------------------ #
+def remover_jogo():
+    listar_jogos()
+    titulo = input("\nDigite o nome do jogo para remover: ")
+
+    try:
+        conn = conectar()
+        cursor = conn.cursor()
+
+        sql = "DELETE FROM colecao WHERE titulo = %s"
+        cursor.execute(sql, (titulo,))
+        conn.commit()
+
+        if cursor.rowcount > 0:
+            print("🗑️ Jogo removido com sucesso!")
+        else:
+            print("⚠️ Jogo não encontrado.")
+
+    except Exception as e:
+        print(f"❌ Erro ao remover: {e}")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+# ------------------ MENU ------------------ #
+def menu():
+    while True:
+        print("\n--- 🕹️ GAME VAULT MANAGER ---")
+        print("1. Adicionar Jogo")
+        print("2. Ver Minha Lista")
+        print("3. Remover Jogo")
+        print("0. Sair")
+
+        opcao = input("Escolha uma opção: ")
+
+        if opcao == "1":
+            adicionar_jogo()
+        elif opcao == "2":
+            listar_jogos()
+        elif opcao == "3":
+            remover_jogo()
+        elif opcao == "0":
+            print("👋 Saindo... Até a próxima!")
+            break
+        else:
+            print("⚠️ Opção inválida!")
+
+# ------------------ EXECUÇÃO ------------------ #
+if __name__ == "__main__":
+    menu()
